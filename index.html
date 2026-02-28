@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eternally Regressing Knight</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel:wght@400;700&family=Inconsolata:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0d0b08;
+    --parchment: #e8dfc8;
+    --blood: #8b1a1a;
+    --ember: #c97d2e;
+    --ash: #5a5248;
+    --bone: #c8bfa8;
+    --gold: #b8942a;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--ink);
+    overflow: hidden;
+    font-family: 'IM Fell English', serif;
+    color: var(--parchment);
+  }
+
+  #game-wrapper {
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative;
+  }
+
+  /* SCREENS */
+  .screen {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 10;
+  }
+  .screen.active { display: flex; }
+
+  /* TITLE SCREEN */
+  #title-screen {
+    background: var(--ink);
+    gap: 0;
+  }
+  .title-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 60%, #1a0f0580 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 2px, #ffffff03 2px, #ffffff03 4px);
+    pointer-events: none;
+  }
+  .title-ornament {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: var(--ash);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeIn 2s ease forwards;
+  }
+  .title-main {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    color: var(--parchment);
+    text-align: center;
+    line-height: 1.1;
+    letter-spacing: 2px;
+    animation: fadeIn 2s ease 0.3s both;
+    text-shadow: 0 0 40px #c97d2e40;
+  }
+  .title-sub {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(13px, 2vw, 17px);
+    color: var(--ash);
+    margin-top: 12px;
+    animation: fadeIn 2s ease 0.8s both;
+  }
+  .title-divider {
+    width: 200px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ash), transparent);
+    margin: 32px 0;
+    animation: fadeIn 2s ease 1s both;
+  }
+  .title-stats {
+    font-family: 'Inconsolata', monospace;
+    font-size: 12px;
+    color: var(--ash);
+    text-align: center;
+    line-height: 2;
+    animation: fadeIn 2s ease 1.2s both;
+    min-height: 60px;
+  }
+  .btn-primary {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--parchment);
+    background: transparent;
+    border: 1px solid var(--ash);
+    padding: 14px 40px;
+    cursor: pointer;
+    margin-top: 32px;
+    transition: all 0.3s ease;
+    animation: fadeIn 2s ease 1.4s both;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--ember);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .btn-primary:hover { border-color: var(--ember); color: var(--ink); }
+  .btn-primary:hover::before { transform: scaleX(1); }
+
+  /* TRAINING SCREEN */
+  #training-screen { background: var(--ink); gap: 20px; }
+  .training-header {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--ash);
+    text-transform: uppercase;
+  }
+  .sun-container {
+    width: 300px; height: 8px;
+    background: #1a1510;
+    border: 1px solid #2a2018;
+    position: relative;
+    overflow: hidden;
+  }
+  .sun-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #c97d2e, #f0c060);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+  .drill-area {
+    width: min(480px, 90vw);
+    text-align: center;
+  }
+  .drill-title {
+    font-family: 'Cinzel', serif;
+    font-size: 20px;
+    color: var(--parchment);
+    margin-bottom: 8px;
+  }
+  .drill-subtitle {
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ash);
+    margin-bottom: 32px;
+  }
+
+  /* Drill choose screen */
+  .drill-choices {
+    display: flex; gap: 24px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  .drill-card {
+    width: 180px;
+    border: 1px solid var(--ash);
+    padding: 24px 16px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .drill-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: #c97d2e10;
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.3s;
+  }
+  .drill-card:hover { border-color: var(--ember); }
+  .drill-card:hover::before { transform: scaleY(1); }
+  .drill-card-icon { font-size: 32px; margin-bottom: 12px; }
+  .drill-card-name {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--parchment);
+    margin-bottom: 8px;
+  }
+  .drill-card-desc {
+    font-size: 11px;
+    color: var(--ash);
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  /* Active drill */
+  #drill-active { display: none; width: min(480px, 90vw); }
+  .drill-prompt {
+    font-size: 48px;
+    text-align: center;
+    margin: 20px 0;
+    min-height: 70px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .prompt-arrow {
+    width: 56px; height: 56px;
+    border: 2px solid var(--ash);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    transition: all 0.15s;
+    color: var(--parchment);
+  }
+  .prompt-arrow.active { border-color: var(--ember); color: var(--ember); background: #c97d2e15; }
+  .prompt-arrow.hit { border-color: #4a8; color: #4a8; background: #44aa8815; }
+  .prompt-arrow.miss { border-color: var(--blood); color: var(--blood); }
+
+  .drill-feedback {
+    font-family: 'Inconsolata', monospace;
+    font-size: 12px;
+    color: var(--ash);
+    text-align: center;
+    height: 20px;
+    transition: color 0.3s;
+  }
+  .drill-feedback.good { color: #4a8; }
+  .drill-feedback.bad { color: var(--blood); }
+  .drill-key-hint {
+    font-family: 'Inconsolata', monospace;
+    font-size: 11px;
+    color: var(--ash);
+    text-align: center;
+    margin-top: 16px;
+  }
+  /* On-screen drill action buttons */
+  .drill-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .drill-action-btn {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(12px, 3vw, 15px);
+    letter-spacing: 2px;
+    color: var(--bone);
+    background: #100e0b;
+    border: 1px solid #3a3028;
+    cursor: pointer;
+    text-transform: uppercase;
+    flex: 1;
+    max-width: 160px;
+    height: clamp(60px, 13vw, 80px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    border-radius: 2px;
+  }
+  .drill-action-btn:active { transform: scale(0.95); border-color: var(--ember); background: #c97d2e18; }
+  .drill-action-btn .btn-icon { font-size: clamp(18px, 5vw, 24px); }
+  .drill-action-btn .btn-label { font-size: clamp(9px, 2.2vw, 12px); letter-spacing: 3px; }
+
+  /* COMBAT SCREEN */
+  #combat-screen {
+    background: var(--ink);
+    flex-direction: column;
+    gap: 0;
+    padding: 16px 12px;
+    touch-action: manipulation;
+  }
+  #combat-screen canvas { display: block; }
+  .combat-hud {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0 0 16px 0;
+  }
+  .fighter-hud { text-align: center; }
+  .fighter-label {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--ash);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .health-pips {
+    display: flex; gap: 5px; justify-content: center;
+  }
+  .pip {
+    width: 14px; height: 14px;
+    border: 1px solid var(--ash);
+    background: var(--blood);
+    transition: all 0.3s;
+  }
+  .pip.empty { background: transparent; border-color: #2a2018; }
+  .wave-indicator {
+    font-family: 'Inconsolata', monospace;
+    font-size: 11px;
+    color: var(--ash);
+    letter-spacing: 2px;
+    text-align: center;
+    align-self: center;
+  }
+
+  .combat-arena {
+    width: min(600px, 95vw);
+    height: 220px;
+    border: 1px solid #2a2018;
+    position: relative;
+    background:
+      linear-gradient(180deg, #0d0b08 0%, #120d08 100%);
+    overflow: hidden;
+  }
+  .arena-floor {
+    position: absolute;
+    bottom: 40px; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ash) 20%, var(--ash) 80%, transparent);
+    opacity: 0.3;
+  }
+
+  /* Fighters */
+  .fighter {
+    position: absolute;
+    bottom: 41px;
+    width: 48px; height: 80px;
+    display: flex; flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  #player-fighter { left: 80px; }
+  #enemy-fighter { right: 80px; }
+
+  .fighter-body {
+    width: 32px; height: 52px;
+    border: 2px solid var(--parchment);
+    background: #1a1510;
+    position: relative;
+    transition: all 0.15s;
+  }
+  #enemy-fighter .fighter-body { border-color: var(--blood); }
+
+  .fighter-head {
+    width: 20px; height: 20px;
+    border: 2px solid var(--parchment);
+    background: #1a1510;
+    border-radius: 2px;
+    margin-bottom: -2px;
+  }
+  #enemy-fighter .fighter-head { border-color: var(--blood); }
+
+  .fighter-weapon {
+    position: absolute;
+    right: -18px; top: 10px;
+    width: 4px; height: 32px;
+    background: var(--bone);
+    transform-origin: bottom center;
+    transition: transform 0.2s;
+  }
+  #enemy-fighter .fighter-weapon {
+    left: -18px; right: auto;
+    background: var(--blood);
+    transform-origin: bottom center;
+  }
+
+  /* Telegraph card */
+  #telegraph-card {
+    position: absolute;
+    top: 20px;
+    right: 60px;
+    padding: 8px 16px;
+    border: 1px solid var(--ash);
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #telegraph-card.show { opacity: 1; }
+  #telegraph-card.overhead { border-color: #8b2020; color: #c84040; background: #8b20200a; }
+  #telegraph-card.thrust { border-color: #8b5a20; color: #c89040; background: #8b5a200a; }
+  #telegraph-card.sweep { border-color: #8b8020; color: #c8c040; background: #8b80200a; }
+
+  /* Telegraph timer bar */
+  #telegraph-timer {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 2px;
+    background: var(--ember);
+    transition: none;
+    width: 100%;
+  }
+
+  /* Hit flash */
+  .hit-flash {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .hit-flash.player-hurt { background: radial-gradient(ellipse at 20% 50%, #8b1a1a60, transparent 60%); }
+  .hit-flash.enemy-hurt { background: radial-gradient(ellipse at 80% 50%, #4a884a40, transparent 60%); }
+  .hit-flash.show { opacity: 1; }
+
+  /* Combat controls */
+  .combat-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    justify-content: center;
+    width: 100%;
+    max-width: 600px;
+    padding: 0 4px;
+  }
+  .combat-btn {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(13px, 3.5vw, 17px);
+    letter-spacing: 2px;
+    color: var(--bone);
+    background: #100e0b;
+    border: 1px solid #3a3028;
+    padding: 0;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.08s;
+    text-transform: uppercase;
+    flex: 1;
+    height: clamp(64px, 14vw, 88px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    border-radius: 2px;
+  }
+  .combat-btn:active, .combat-btn:focus { outline: none; }
+  .combat-btn:hover  { border-color: var(--ash); color: var(--parchment); background: #1a1510; }
+  .combat-btn:active { transform: scale(0.95); }
+  .combat-btn.active { border-color: var(--ember); color: var(--ember); background: #c97d2e18; }
+  .combat-btn.correct { border-color: #4a8; color: #4a8; background: #44aa8818; }
+  .combat-btn.wrong { border-color: var(--blood); color: var(--blood); background: #8b1a1a18; }
+  .btn-icon {
+    font-size: clamp(20px, 5vw, 28px);
+    line-height: 1;
+  }
+  .btn-label {
+    font-size: clamp(10px, 2.5vw, 13px);
+    letter-spacing: 3px;
+  }
+
+  /* DEATH SCREEN */
+  #death-screen {
+    background: var(--ink);
+    gap: 0;
+    padding: 40px 20px;
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding-top: clamp(24px, 6vh, 60px);
+  }
+  .death-attempt {
+    font-family: 'Inconsolata', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--ash);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeIn 0.8s ease forwards;
+  }
+  .death-cause {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(13px, 3vw, 18px);
+    color: var(--blood);
+    margin-bottom: 6px;
+    animation: fadeIn 0.8s ease 0.3s both;
+  }
+  .death-time {
+    font-family: 'Inconsolata', monospace;
+    font-size: 12px;
+    color: var(--ash);
+    margin-bottom: 32px;
+    animation: fadeIn 0.8s ease 0.5s both;
+  }
+  .death-divider {
+    width: 160px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ash), transparent);
+    margin-bottom: 28px;
+    animation: fadeIn 0.8s ease 0.7s both;
+  }
+  .death-memory {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(14px, 2.5vw, 18px);
+    color: var(--parchment);
+    text-align: center;
+    max-width: 360px;
+    line-height: 1.7;
+    margin-bottom: 8px;
+    animation: fadeIn 1s ease 0.9s both;
+    min-height: 30px;
+  }
+  .death-memory.unlocked { color: var(--gold); }
+  .death-memory.ingraining { color: var(--bone); }
+  .death-sign-off {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ash);
+    margin-top: 20px;
+    animation: fadeIn 1s ease 1.2s both;
+  }
+
+  /* VICTORY SCREEN */
+  #victory-screen {
+    background: var(--ink);
+    gap: 12px;
+  }
+  .victory-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(20px, 4vw, 36px);
+    color: var(--gold);
+    letter-spacing: 4px;
+    animation: fadeIn 1s ease forwards;
+  }
+  .victory-sub {
+    font-style: italic;
+    font-size: 15px;
+    color: var(--ash);
+    animation: fadeIn 1s ease 0.5s both;
+  }
+  .victory-stats {
+    font-family: 'Inconsolata', monospace;
+    font-size: 12px;
+    color: var(--bone);
+    margin-top: 12px;
+    text-align: center;
+    line-height: 2;
+    animation: fadeIn 1s ease 1s both;
+  }
+
+  /* Floating damage text */
+  .float-text {
+    position: absolute;
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    font-weight: 700;
+    pointer-events: none;
+    animation: floatUp 0.8s ease forwards;
+  }
+  .float-text.damage { color: var(--blood); }
+  .float-text.heal { color: #4a8; }
+  .float-text.counter { color: var(--gold); font-size: 14px; letter-spacing: 2px; }
+
+  /* Replay overlay */
+  #replay-overlay {
+    position: absolute; inset: 0;
+    background: #0d0b08cc;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #replay-overlay.show { display: flex; }
+  .replay-text {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--ash);
+    text-transform: uppercase;
+  }
+  .replay-kill {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--blood);
+    text-align: center;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-40px); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .shaking { animation: shake 0.3s ease; }
+
+  /* Difficulty buttons */
+  .diff-btn {
+    font-family: 'Cinzel', serif;
+    background: transparent;
+    border: 1px solid #3a3028;
+    color: var(--ash);
+    cursor: pointer;
+    padding: 12px 16px;
+    min-width: 100px;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .diff-btn:hover { border-color: var(--ash); color: var(--bone); }
+  .diff-btn.selected { border-color: var(--ember); color: var(--parchment); background: #c97d2e10; }
+  .diff-btn-name { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .diff-btn-desc { font-family: 'IM Fell English', serif; font-style: italic; font-size: 10px; color: var(--ash); }
+
+  /* Skills panel */
+  .skill-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #1e1a14;
+    gap: 12px;
+  }
+  .skill-row:last-child { border-bottom: none; }
+  .skill-name {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--bone);
+    flex: 1;
+  }
+  .skill-desc {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--ash);
+    flex: 2;
+    line-height: 1.4;
+  }
+  .skill-state {
+    font-family: 'Inconsolata', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 3px 8px;
+    border: 1px solid;
+  }
+  .skill-state.unfamiliar { color: #2e2a24; border-color: #2e2a24; }
+  .skill-state.attempted  { color: var(--ash); border-color: var(--ash); }
+  .skill-state.ingraining { color: var(--ember); border-color: var(--ember); }
+  .skill-state.unlocked   { color: var(--gold); border-color: var(--gold); }
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen" class="screen active">
+    <div class="title-bg"></div>
+    <div class="title-ornament">― A Knight's Regress ―</div>
+    <div class="title-main">Eternally<br>Regressing<br>Knight</div>
+    <div class="title-sub">Talent is irrelevant. Only repetition remains.</div>
+    <div class="title-divider"></div>
+    <div class="title-stats" id="title-stats"></div>
+    <button class="btn-primary" id="btn-start">Wake Up</button>
+
+    <!-- Settings toggle -->
+    <button id="btn-settings-toggle" style="
+      font-family:'Inconsolata',monospace;font-size:10px;letter-spacing:3px;
+      color:var(--ash);background:transparent;border:none;cursor:pointer;
+      margin-top:20px;text-transform:uppercase;padding:4px 0;
+    ">⚙ Settings</button>
+
+    <div id="settings-panel" style="display:none;margin-top:16px;text-align:center">
+      <div style="font-family:'Cinzel',serif;font-size:10px;letter-spacing:3px;color:var(--ash);text-transform:uppercase;margin-bottom:14px">Difficulty</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="diff-btn" data-diff="hard">
+          <div class="diff-btn-name">Hard</div>
+          <div class="diff-btn-desc">No skill visibility</div>
+        </button>
+        <button class="diff-btn" data-diff="medium">
+          <div class="diff-btn-name">Medium</div>
+          <div class="diff-btn-desc">See skills, not progress</div>
+        </button>
+        <button class="diff-btn" data-diff="easy">
+          <div class="diff-btn-name">Easy</div>
+          <div class="diff-btn-desc">See all progress</div>
+        </button>
+      </div>
+
+      <div style="width:100%;height:1px;background:linear-gradient(90deg,transparent,#2a2018,transparent);margin:20px 0"></div>
+      <button id="btn-clear-data" style="
+        font-family:'Inconsolata',monospace;font-size:10px;letter-spacing:3px;
+        color:var(--ash);background:transparent;border:1px solid #2a2018;
+        cursor:pointer;padding:8px 20px;text-transform:uppercase;
+        transition:all 0.2s;
+      ">Clear All Data</button>
+      <div id="clear-confirm" style="display:none;margin-top:12px">
+        <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:12px;color:var(--ash);margin-bottom:10px">All progress will be lost. Are you sure?</div>
+        <div style="display:flex;gap:10px;justify-content:center">
+          <button id="btn-clear-yes" style="
+            font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;
+            color:var(--blood);background:transparent;border:1px solid var(--blood);
+            cursor:pointer;padding:7px 18px;text-transform:uppercase;transition:all 0.2s;
+          ">Forget Everything</button>
+          <button id="btn-clear-no" style="
+            font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;
+            color:var(--ash);background:transparent;border:1px solid #2a2018;
+            cursor:pointer;padding:7px 18px;text-transform:uppercase;transition:all 0.2s;
+          ">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRAINING SCREEN -->
+  <div id="training-screen" class="screen">
+    <div class="training-header">Morning — Before The March</div>
+    <div class="sun-container"><div class="sun-bar" id="sun-bar"></div></div>
+
+    <!-- Drill choice -->
+    <div id="drill-choose" class="drill-area">
+      <div class="drill-title">Choose your drill.</div>
+      <div class="drill-subtitle">The morning is short.</div>
+      <div class="drill-choices">
+        <div class="drill-card" id="drill-post">
+          <div class="drill-card-icon">🛡</div>
+          <div class="drill-card-name">The Post</div>
+          <div class="drill-card-desc">Block the swing.<br>Again. Again.</div>
+        </div>
+        <div class="drill-card" id="drill-line">
+          <div class="drill-card-icon">👣</div>
+          <div class="drill-card-name">The Line</div>
+          <div class="drill-card-desc">Move your feet.<br>Read the pattern.</div>
+        </div>
+      </div>
+      <div style="margin-top:24px;text-align:center">
+        <button class="btn-primary" id="drill-skip" style="font-size:11px;padding:10px 28px;letter-spacing:3px;margin-top:0">Skip — March Now</button>
+      </div>
+    </div>
+
+    <!-- Active drill -->
+    <div id="drill-active" class="drill-area">
+      <div class="drill-title" id="drill-active-title"></div>
+      <div class="drill-subtitle" id="drill-active-sub"></div>
+      <div class="drill-prompt" id="drill-prompt"></div>
+      <div class="drill-feedback" id="drill-feedback"></div>
+      <div class="drill-key-hint" id="drill-key-hint"></div>
+      <!-- On-screen buttons for drill -->
+      <div class="drill-btns" id="drill-btns" style="display:none">
+        <button class="drill-action-btn" id="drill-btn-left">
+          <span class="btn-icon">←</span>
+          <span class="btn-label">Block</span>
+          <span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">A</span>
+        </button>
+        <button class="drill-action-btn" id="drill-btn-right">
+          <span class="btn-icon">→</span>
+          <span class="btn-label">Dodge</span>
+          <span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">D</span>
+        </button>
+      </div>
+      <div class="drill-btns" id="drill-btns-post" style="display:none">
+        <button class="drill-action-btn" id="drill-btn-block">
+          <span class="btn-icon">🛡</span>
+          <span class="btn-label">Block</span>
+          <span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">A / S</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMBAT SCREEN -->
+  <div id="combat-screen" class="screen">
+    <div class="combat-hud">
+      <div class="fighter-hud">
+        <div class="fighter-label">Enkrid</div>
+        <div class="health-pips" id="player-pips"></div>
+      </div>
+      <div class="wave-indicator" id="wave-indicator">— Wave I —</div>
+      <div class="fighter-hud">
+        <div class="fighter-label" id="enemy-label">Soldier</div>
+        <div class="health-pips" id="enemy-pips"></div>
+      </div>
+    </div>
+
+    <div class="combat-arena" id="combat-arena">
+      <div class="arena-floor"></div>
+
+      <!-- Player -->
+      <div class="fighter" id="player-fighter">
+        <div class="fighter-head"></div>
+        <div class="fighter-body">
+          <div class="fighter-weapon"></div>
+        </div>
+      </div>
+
+      <!-- Enemy -->
+      <div class="fighter" id="enemy-fighter">
+        <div class="fighter-head"></div>
+        <div class="fighter-body">
+          <div class="fighter-weapon" id="enemy-weapon"></div>
+        </div>
+      </div>
+
+      <!-- Telegraph -->
+      <div id="telegraph-card"></div>
+      <div id="telegraph-timer"></div>
+
+      <!-- Replay overlay -->
+      <div id="replay-overlay">
+        <div class="replay-text">The killing blow</div>
+        <div class="replay-kill" id="replay-kill-text"></div>
+      </div>
+
+      <!-- Hit flash -->
+      <div class="hit-flash" id="hit-flash"></div>
+    </div>
+
+    <div class="combat-controls">
+      <button class="combat-btn" id="btn-block">
+        <span class="btn-icon">🛡</span>
+        <span class="btn-label">Block</span>
+        <span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">A</span>
+      </button>
+      <button class="combat-btn" id="btn-strike">
+        <span class="btn-icon">⚔</span>
+        <span class="btn-label">Strike</span>
+        <span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">S</span>
+      </button>
+      <button class="combat-btn" id="btn-dodge">
+        <span class="btn-icon">💨</span>
+        <span class="btn-label">Dodge</span>
+        <span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">D</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- DEATH SCREEN -->
+  <div id="death-screen" class="screen">
+    <div class="death-attempt" id="death-attempt"></div>
+    <div class="death-cause" id="death-cause"></div>
+    <div class="death-time" id="death-time"></div>
+    <div class="death-divider"></div>
+    <div class="death-memory" id="death-memory"></div>
+    <div class="death-sign-off">Maybe tomorrow.</div>
+    <div style="display:flex;gap:12px;margin-top:28px;flex-wrap:wrap;justify-content:center">
+      <button class="btn-primary" id="btn-wakeup" style="margin-top:0">Wake Up</button>
+      <button class="btn-primary" id="btn-skills" style="margin-top:0;border-color:#3a3028;color:var(--ash)">Skills</button>
+    </div>
+
+    <!-- Skills panel -->
+    <div id="skills-panel" style="display:none;margin-top:28px;width:min(400px,90vw)">
+      <div style="width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--ash),transparent);margin-bottom:20px"></div>
+      <div id="skills-list"></div>
+    </div>
+  </div>
+
+  <!-- VICTORY SCREEN -->
+  <div id="victory-screen" class="screen">
+    <div class="victory-title">Day 1.</div>
+    <div class="victory-sub" style="font-family:'IM Fell English',serif; font-style:italic; font-size:18px; color:var(--parchment)">You survived.</div>
+    <div class="victory-stats" id="victory-stats"></div>
+    <button class="btn-primary" id="btn-victory-wake" style="margin-top:24px">Wake Up</button>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// STORAGE & STATE
+// ============================================================
+const STORAGE_KEY = 'erk_save';
+
+function defaultSave() {
+  return {
+    totalRuns: 0,
+    totalDeaths: 0,
+    bestTime: 0,
+    difficulty: 'hard',
+    repPools: {
+      blockAction: 0, blockQuality: 0,
+      dodgeAction: 0, dodgeQuality: 0,
+      strikeAction: 0, strikeQuality: 0,
+      perfectBlocks: 0, dodgeThroughs: 0,
+      deathsByAttack: { overhead: 0, thrust: 0, sweep: 0 },
+      correctResponsesByAttack: { overhead: 0, thrust: 0, sweep: 0 }
+    },
+    skills: {
+      reactiveBlock: 'unfamiliar',
+      counterStrike: 'unfamiliar',
+      footwork: 'unfamiliar',
+      readTheBlow: 'unfamiliar',
+      weightBehindIt: 'unfamiliar',
+      knowThineEnemyOverhead: 'unfamiliar',
+      knowThineEnemyThrust: 'unfamiliar',
+      knowThineEnemySweep: 'unfamiliar'
+    },
+    newUnlocksThisRun: []
+  };
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultSave();
+    const s = JSON.parse(raw);
+    // Merge defaults for missing keys
+    const def = defaultSave();
+    return deepMerge(def, s);
+  } catch(e) { return defaultSave(); }
+}
+
+function deepMerge(target, source) {
+  const out = Object.assign({}, target);
+  for (const key in source) {
+    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+      out[key] = deepMerge(target[key] || {}, source[key]);
+    } else {
+      out[key] = source[key];
+    }
+  }
+  return out;
+}
+
+function saveSave(s) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e){}
+}
+
+let save = loadSave();
+
+// ============================================================
+// SKILL THRESHOLDS
+// ============================================================
+const SKILL_THRESHOLDS = {
+  reactiveBlock:           { action: () => save.repPools.blockAction >= 20,   quality: () => save.repPools.blockQuality >= 5 },
+  counterStrike:           { action: () => save.repPools.perfectBlocks >= 10, quality: () => save.repPools.perfectBlocks >= 3, requires: 'reactiveBlock' },
+  footwork:                { action: () => save.repPools.dodgeAction >= 20,   quality: () => save.repPools.dodgeQuality >= 5 },
+  readTheBlow:             { action: () => save.repPools.dodgeThroughs >= 15, quality: () => save.repPools.dodgeThroughs >= 8,  requires: 'footwork' },
+  weightBehindIt:          { action: () => save.repPools.strikeAction >= 25,  quality: () => save.repPools.strikeQuality >= 10 },
+  knowThineEnemyOverhead:  { action: () => save.repPools.deathsByAttack.overhead >= 5, quality: () => save.repPools.correctResponsesByAttack.overhead >= 10 },
+  knowThineEnemyThrust:    { action: () => save.repPools.deathsByAttack.thrust >= 5,   quality: () => save.repPools.correctResponsesByAttack.thrust >= 10 },
+  knowThineEnemySweep:     { action: () => save.repPools.deathsByAttack.sweep >= 5,    quality: () => save.repPools.correctResponsesByAttack.sweep >= 10 }
+};
+
+function skillUnlocked(name) { return save.skills[name] === 'unlocked'; }
+
+function updateSkillStates() {
+  const newEvents = { unlocked: [], ingraining: [] };
+  for (const [name, thresh] of Object.entries(SKILL_THRESHOLDS)) {
+    const current = save.skills[name];
+    if (current === 'unlocked') continue;
+    if (thresh.requires && !skillUnlocked(thresh.requires)) continue;
+
+    const actionMet = thresh.action();
+    const qualityMet = thresh.quality();
+
+    let next = current;
+    if (actionMet && qualityMet) next = 'unlocked';
+    else if (actionMet && !qualityMet) next = 'ingraining';
+    else if (thresh.action()) next = 'attempted';
+    else next = 'unfamiliar';
+
+    if (next !== current) {
+      if (next === 'unlocked' && current !== 'unlocked') newEvents.unlocked.push(name);
+      if (next === 'ingraining' && current !== 'ingraining' && current !== 'unlocked') newEvents.ingraining.push(name);
+      save.skills[name] = next;
+    }
+  }
+  return newEvents;
+}
+
+// "Ingraining" — fires at ~50% reliability
+function skillFires(name) {
+  const state = save.skills[name];
+  if (state === 'unlocked') return true;
+  if (state === 'ingraining') return Math.random() < 0.5;
+  return false;
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============================================================
+// TITLE SCREEN
+// ============================================================
+function initTitle() {
+  const stats = document.getElementById('title-stats');
+  if (save.totalRuns > 0) {
+    stats.innerHTML =
+      `Day 1 &nbsp;·&nbsp; Attempt ${save.totalRuns + 1}<br>` +
+      `${save.totalDeaths} deaths &nbsp;·&nbsp; Best: ${save.bestTime}s`;
+  } else {
+    stats.innerHTML = `Day 1 &nbsp;·&nbsp; Attempt 1`;
+  }
+  document.getElementById('btn-start').onclick = () => startTraining();
+
+  // Settings toggle
+  const settingsToggle = document.getElementById('btn-settings-toggle');
+  const settingsPanel = document.getElementById('settings-panel');
+  settingsToggle.onclick = () => {
+    const open = settingsPanel.style.display === 'none';
+    settingsPanel.style.display = open ? 'block' : 'none';
+    settingsToggle.textContent = open ? '⚙ Settings ▲' : '⚙ Settings';
+  };
+
+  // Difficulty buttons
+  const diffBtns = document.querySelectorAll('.diff-btn');
+  const updateDiffButtons = () => {
+    diffBtns.forEach(b => b.classList.toggle('selected', b.dataset.diff === save.difficulty));
+  };
+  updateDiffButtons();
+  diffBtns.forEach(btn => {
+    btn.onclick = () => {
+      save.difficulty = btn.dataset.diff;
+      saveSave(save);
+      updateDiffButtons();
+    };
+  });
+
+  // Clear data
+  document.getElementById('btn-clear-data').onclick = () => {
+    document.getElementById('clear-confirm').style.display = 'block';
+  };
+  document.getElementById('btn-clear-no').onclick = () => {
+    document.getElementById('clear-confirm').style.display = 'none';
+  };
+  document.getElementById('btn-clear-yes').onclick = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    save = defaultSave();
+    initTitle();
+  };
+
+  showScreen('title-screen');
+}
+
+// ============================================================
+// TRAINING PHASE
+// ============================================================
+let trainingTimer = null;
+let drillActive = false;
+let currentDrill = null;
+let drillReps = { action: 0, quality: 0 };
+let sunProgress = 0;
+const TRAINING_DURATION = 20000; // 20 seconds real time (shortened for MVP feel)
+let trainingStart = 0;
+let trainingFinished = false;
+
+// Post drill state
+let postPending = false;
+let postTimeout = null;
+
+// Line drill state
+let linePattern = [];
+let linePatternIndex = 0;
+let lineAwaitingInput = false;
+let lineInputTimeout = null;
+
+function startTraining() {
+  trainingFinished = false;
+  drillReps = { action: 0, quality: 0 };
+  document.getElementById('drill-choose').style.display = 'block';
+  document.getElementById('drill-active').style.display = 'none';
+  document.getElementById('sun-bar').style.width = '0%';
+
+  document.getElementById('drill-post').onclick = () => chooseDrill('post');
+  document.getElementById('drill-line').onclick = () => chooseDrill('line');
+  document.getElementById('drill-skip').onclick = () => startCombat();
+
+  showScreen('training-screen');
+
+  // Start sun timer — only begins once drill chosen
+}
+
+function chooseDrill(type) {
+  currentDrill = type;
+  document.getElementById('drill-choose').style.display = 'none';
+  document.getElementById('drill-active').style.display = 'block';
+
+  if (type === 'post') {
+    document.getElementById('drill-active-title').textContent = 'The Post';
+    document.getElementById('drill-active-sub').textContent = 'Block the swing. Feel the timing.';
+    document.getElementById('drill-key-hint').textContent = '';
+    document.getElementById('drill-btns').style.display = 'none';
+    document.getElementById('drill-btns-post').style.display = 'flex';
+    // Wire post button
+    const postBtn = document.getElementById('drill-btn-block');
+    postBtn.onpointerdown = (e) => { e.preventDefault(); fireDrillKey('block'); };
+    startPostDrill();
+  } else {
+    document.getElementById('drill-active-title').textContent = 'The Line';
+    document.getElementById('drill-active-sub').textContent = 'Step where your feet are told.';
+    document.getElementById('drill-key-hint').textContent = '';
+    document.getElementById('drill-btns-post').style.display = 'none';
+    document.getElementById('drill-btns').style.display = 'flex';
+    // Wire line buttons
+    document.getElementById('drill-btn-left').onpointerdown = (e) => { e.preventDefault(); fireDrillKey('left'); };
+    document.getElementById('drill-btn-right').onpointerdown = (e) => { e.preventDefault(); fireDrillKey('right'); };
+    startLineDrill();
+  }
+
+  trainingStart = Date.now();
+  trainingTimer = setInterval(updateSun, 50);
+  window.addEventListener('keydown', drillKeyHandler);
+}
+
+function updateSun() {
+  const elapsed = Date.now() - trainingStart;
+  sunProgress = Math.min(elapsed / TRAINING_DURATION, 1);
+  document.getElementById('sun-bar').style.width = (sunProgress * 100) + '%';
+  if (sunProgress >= 1 && !trainingFinished) {
+    trainingFinished = true;
+    endTraining();
+  }
+}
+
+function endTraining() {
+  clearInterval(trainingTimer);
+  window.removeEventListener('keydown', drillKeyHandler);
+  clearTimeout(postTimeout);
+  clearTimeout(postWindowTimeout);
+  clearTimeout(lineInputTimeout);
+
+  // Apply reps to save
+  if (currentDrill === 'post') {
+    save.repPools.blockAction += drillReps.action;
+    save.repPools.blockQuality += drillReps.quality;
+  } else {
+    save.repPools.dodgeAction += drillReps.action;
+    save.repPools.dodgeQuality += drillReps.quality;
+  }
+  saveSave(save);
+  setTimeout(() => startCombat(), 600);
+}
+
+// POST DRILL
+// Two-phase: WINDUP (wait) → STRIKE WINDOW (block now!) → resolve
+let postPhase = 'idle'; // 'idle' | 'windup' | 'window' | 'resolving'
+let postWindowTimeout = null;
+
+function startPostDrill() {
+  postPhase = 'idle';
+  renderPostIdle();
+  schedulePostSwing();
+}
+
+function renderPostIdle() {
+  const prompt = document.getElementById('drill-prompt');
+  prompt.innerHTML = `<div class="prompt-arrow" style="width:72px;height:72px;font-size:32px;border-color:#3a3028;color:#3a3028">⚔</div>`;
+  setFeedback('');
+}
+
+function renderPostWindup() {
+  const prompt = document.getElementById('drill-prompt');
+  prompt.innerHTML = `
+    <div style="text-align:center">
+      <div class="prompt-arrow" style="width:72px;height:72px;font-size:32px;border-color:var(--ember);color:var(--ember);animation:pulse 0.4s infinite">⚔</div>
+      <div style="font-family:'Inconsolata',monospace;font-size:11px;color:var(--ember);letter-spacing:3px;margin-top:8px;text-transform:uppercase">Incoming...</div>
+    </div>`;
+  setFeedback('');
+}
+
+function renderPostWindow() {
+  const prompt = document.getElementById('drill-prompt');
+  prompt.innerHTML = `
+    <div style="text-align:center">
+      <div class="prompt-arrow" style="width:72px;height:72px;font-size:32px;border-color:var(--blood);color:var(--blood);background:#8b1a1a18">🛡</div>
+      <div style="font-family:'Cinzel',serif;font-size:13px;color:var(--blood);letter-spacing:3px;margin-top:8px;text-transform:uppercase">BLOCK!</div>
+    </div>`;
+}
+
+function schedulePostSwing() {
+  if (trainingFinished) return;
+  postPhase = 'windup';
+  // Windup duration: long at first, gets shorter as reps increase
+  const windupMs = Math.max(500, 1400 - (drillReps.action * 20));
+  // Strike window the player must react in
+  const windowMs = Math.max(400, 900 - (drillReps.action * 10));
+
+  renderPostWindup();
+
+  postTimeout = setTimeout(() => {
+    if (trainingFinished) return;
+    // Windup complete — show BLOCK NOW window
+    postPhase = 'window';
+    renderPostWindow();
+
+    postWindowTimeout = setTimeout(() => {
+      if (trainingFinished || postPhase !== 'window') return;
+      // Player missed the window
+      postPhase = 'resolving';
+      setFeedback('Too slow.', 'bad');
+      drillReps.action += 1;
+      renderPostIdle();
+      setTimeout(() => { if (!trainingFinished) schedulePostSwing(); }, 700);
+    }, windowMs);
+  }, windupMs);
+}
+
+function fireDrillKey(action) {
+  if (trainingFinished) return;
+  if (currentDrill === 'post') {
+    if (action !== 'block') return;
+
+    if (postPhase === 'window') {
+      // Correct — blocked during the window
+      clearTimeout(postWindowTimeout);
+      postPhase = 'resolving';
+      drillReps.action += 1;
+      // Perfect = blocked quickly after window opened (approximated by random weighted by reps)
+      const isPerfect = Math.random() < 0.35 + (drillReps.action * 0.008);
+      if (isPerfect) {
+        drillReps.quality += 0.8;
+        setFeedback('Perfect block.', 'good');
+      } else {
+        drillReps.quality += 0.3;
+        setFeedback('Blocked.', 'good');
+      }
+      // Show brief hit state on the icon
+      const prompt = document.getElementById('drill-prompt');
+      prompt.innerHTML = `
+        <div style="text-align:center">
+          <div class="prompt-arrow" style="width:72px;height:72px;font-size:32px;border-color:#4a8;color:#4a8;background:#44aa8818">🛡</div>
+          <div style="font-family:'Cinzel',serif;font-size:13px;color:#4a8;letter-spacing:3px;margin-top:8px">BLOCKED</div>
+        </div>`;
+      setTimeout(() => { if (!trainingFinished) { renderPostIdle(); schedulePostSwing(); } }, 600);
+
+    } else if (postPhase === 'windup') {
+      // Too early — swung before the window
+      clearTimeout(postTimeout);
+      postPhase = 'resolving';
+      drillReps.action += 1;
+      setFeedback('Too early.', 'bad');
+      renderPostIdle();
+      setTimeout(() => { if (!trainingFinished) schedulePostSwing(); }, 700);
+
+    }
+    // If idle or resolving, ignore the press
+
+  } else if (currentDrill === 'line') {
+    if (!lineAwaitingInput) return;
+    const dir = action; // 'left' or 'right'
+    const expected = linePattern[linePatternIndex];
+    clearTimeout(lineInputTimeout);
+    lineAwaitingInput = false;
+    drillReps.action += 1;
+    if (dir === expected) {
+      drillReps.quality += 0.5;
+      setFeedback('Correct.', 'good');
+      flashPromptHit(linePatternIndex);
+    } else {
+      setFeedback('Wrong foot.', 'bad');
+      flashPromptMiss(linePatternIndex);
+    }
+    linePatternIndex++;
+    if (linePatternIndex >= linePattern.length) {
+      setTimeout(() => { if (!trainingFinished) generateLinePattern(); }, 600);
+    } else {
+      setTimeout(() => { if (!trainingFinished) showNextLinePrompt(); }, 300);
+    }
+  }
+}
+
+function drillKeyHandler(e) {
+  if (trainingFinished) return;
+  const k = e.key;
+  const isLeft  = k === 'a' || k === 'A';
+  const isRight = k === 'd' || k === 'D';
+  const isBlock = isLeft || k === 's' || k === 'S';
+
+  if (currentDrill === 'post' && isBlock) fireDrillKey('block');
+  else if (currentDrill === 'line') {
+    if (isLeft)  fireDrillKey('left');
+    if (isRight) fireDrillKey('right');
+  }
+}
+
+function generateLinePattern() {
+  const length = 2 + Math.floor(drillReps.action / 5);
+  linePattern = [];
+  for (let i = 0; i < Math.min(length, 5); i++) {
+    linePattern.push(Math.random() < 0.5 ? 'left' : 'right');
+  }
+  linePatternIndex = 0;
+  renderLinePattern();
+  setTimeout(() => { if (!trainingFinished) showNextLinePrompt(); }, 400);
+}
+
+function renderLinePattern() {
+  const prompt = document.getElementById('drill-prompt');
+  prompt.innerHTML = '';
+  linePattern.forEach((dir, i) => {
+    const el = document.createElement('div');
+    el.className = 'prompt-arrow';
+    el.textContent = dir === 'left' ? '←' : '→';
+    el.id = `line-arrow-${i}`;
+    prompt.appendChild(el);
+  });
+}
+
+function showNextLinePrompt() {
+  // Highlight current
+  document.querySelectorAll('.prompt-arrow').forEach((el, i) => {
+    el.classList.toggle('active', i === linePatternIndex);
+  });
+  lineAwaitingInput = true;
+  setFeedback('');
+  // Timeout — must respond in time
+  const timeLimit = Math.max(600, 1400 - (drillReps.action * 20));
+  lineInputTimeout = setTimeout(() => {
+    if (lineAwaitingInput && !trainingFinished) {
+      setFeedback('Too slow.', 'bad');
+      flashPromptMiss(linePatternIndex);
+      lineAwaitingInput = false;
+      drillReps.action += 1;
+      setTimeout(() => { if (!trainingFinished) generateLinePattern(); }, 600);
+    }
+  }, timeLimit);
+}
+
+function flashPromptHit(i) {
+  const el = document.getElementById(`line-arrow-${i}`);
+  if (el) { el.classList.add('hit'); el.classList.remove('active'); }
+}
+function flashPromptMiss(i) {
+  const el = document.getElementById(`line-arrow-${i}`);
+  if (el) { el.classList.add('miss'); el.classList.remove('active'); }
+}
+
+function startLineDrill() {
+  generateLinePattern();
+}
+
+function setDrillPrompt(items, feedback) {
+  const prompt = document.getElementById('drill-prompt');
+  prompt.innerHTML = '';
+  items.forEach(item => {
+    const el = document.createElement('div');
+    el.className = `prompt-arrow ${item.class || ''}`;
+    el.textContent = item.arrow;
+    if (item.color) el.style.color = item.color;
+    prompt.appendChild(el);
+  });
+  if (feedback !== undefined) setFeedback(feedback);
+}
+
+function setFeedback(text, type = '') {
+  const el = document.getElementById('drill-feedback');
+  el.textContent = text;
+  el.className = `drill-feedback ${type}`;
+}
+
+// ============================================================
+// COMBAT PHASE
+// ============================================================
+const ATTACKS = ['overhead', 'thrust', 'sweep'];
+const ATTACK_LABELS = { overhead: '⬇ OVERHEAD', thrust: '➡ THRUST', sweep: '↔ SWEEP' };
+const ATTACK_CORRECT = { overhead: 'block', thrust: 'dodge', sweep: 'strike' };
+const ATTACK_COLORS = { overhead: 'overhead', thrust: 'thrust', sweep: 'sweep' };
+const WAVE_CONFIG = [
+  { label: '— Wave I —', enemyLabel: 'Soldier', hp: 5, speed: 1200 },
+  { label: '— Wave II —', enemyLabel: 'Veteran', hp: 5, speed: 800 },
+  { label: '— Wave III —', enemyLabel: 'The Commander', hp: 8, speed: 500 }
+];
+
+let combatState = {
+  wave: 0,
+  playerHP: 5,
+  enemyHP: 5,
+  active: false,
+  telegraphTimeout: null,
+  exchangeTimeout: null,
+  currentAttack: null,
+  windowStart: null,
+  runStartTime: null,
+  awaitingInput: false,
+  lastRunTime: 0
+};
+
+function startCombat() {
+  combatState = {
+    wave: 0,
+    playerHP: 5,
+    enemyHP: WAVE_CONFIG[0].hp,
+    active: true,
+    telegraphTimeout: null,
+    exchangeTimeout: null,
+    currentAttack: null,
+    windowStart: null,
+    runStartTime: Date.now(),
+    awaitingInput: false,
+    lastRunTime: save.bestTime
+  };
+
+  showScreen('combat-screen');
+  renderWave();
+  renderPips();
+
+  // Button handlers — pointerdown for instant response on touch
+  const btnBlock = document.getElementById('btn-block');
+  const btnStrike = document.getElementById('btn-strike');
+  const btnDodge = document.getElementById('btn-dodge');
+  btnBlock.onpointerdown = (e) => { e.preventDefault(); combatInput('block'); };
+  btnStrike.onpointerdown = (e) => { e.preventDefault(); combatInput('strike'); };
+  btnDodge.onpointerdown = (e) => { e.preventDefault(); combatInput('dodge'); };
+  // Also keep click for mouse fallback
+  btnBlock.onclick = () => combatInput('block');
+  btnStrike.onclick = () => combatInput('strike');
+  btnDodge.onclick = () => combatInput('dodge');
+  window.addEventListener('keydown', combatKeyHandler);
+
+  setTimeout(() => beginExchange(), 800);
+}
+
+function combatKeyHandler(e) {
+  const k = e.key;
+  if (k === 'a' || k === 'A') combatInput('block');
+  if (k === 's' || k === 'S') combatInput('strike');
+  if (k === 'd' || k === 'D') combatInput('dodge');
+}
+
+function renderWave() {
+  const cfg = WAVE_CONFIG[combatState.wave];
+  document.getElementById('wave-indicator').textContent = cfg.label;
+  document.getElementById('enemy-label').textContent = cfg.enemyLabel;
+}
+
+function renderPips() {
+  const makeP = (current, max, id) => {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    for (let i = 0; i < max; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'pip' + (i >= current ? ' empty' : '');
+      el.appendChild(pip);
+    }
+  };
+  makeP(combatState.playerHP, 5, 'player-pips');
+  makeP(combatState.enemyHP, WAVE_CONFIG[combatState.wave].hp, 'enemy-pips');
+}
+
+function getWindowDuration() {
+  const base = WAVE_CONFIG[combatState.wave].speed;
+  const attack = combatState.currentAttack;
+  let bonus = 0;
+
+  // Skill: Know Thine Enemy
+  const kteKey = `knowThineEnemy${attack.charAt(0).toUpperCase() + attack.slice(1)}`;
+  if (skillFires(kteKey)) bonus += 200;
+
+  // Skill: Footwork / Read the Blow extend dodge window — handled in input
+  // Skill: Reactive Block — handled in input
+  return base + bonus;
+}
+
+function beginExchange() {
+  if (!combatState.active) return;
+  clearButton();
+
+  // Choose attack (overhead weighted early)
+  const weights = { overhead: 4, thrust: 3, sweep: 3 };
+  if (combatState.wave > 0) { weights.overhead = 3; weights.thrust = 4; weights.sweep = 3; }
+  const pool = [];
+  for (const [k, v] of Object.entries(weights)) for (let i = 0; i < v; i++) pool.push(k);
+  combatState.currentAttack = pool[Math.floor(Math.random() * pool.length)];
+
+  const attack = combatState.currentAttack;
+  const card = document.getElementById('telegraph-card');
+  card.textContent = ATTACK_LABELS[attack];
+  card.className = `show ${ATTACK_COLORS[attack]}`;
+
+  combatState.windowStart = Date.now();
+  combatState.awaitingInput = true;
+
+  // Animate timer bar
+  const duration = getWindowDuration();
+  const timerEl = document.getElementById('telegraph-timer');
+  timerEl.style.transition = 'none';
+  timerEl.style.width = '100%';
+  setTimeout(() => {
+    timerEl.style.transition = `width ${duration}ms linear`;
+    timerEl.style.width = '0%';
+  }, 20);
+
+  combatState.telegraphTimeout = setTimeout(() => {
+    if (combatState.awaitingInput) {
+      combatState.awaitingInput = false;
+      resolveExchange(null); // Timeout = missed
+    }
+  }, duration);
+}
+
+function combatInput(action) {
+  if (!combatState.active || !combatState.awaitingInput) return;
+  combatState.awaitingInput = false;
+  clearTimeout(combatState.telegraphTimeout);
+
+  // Flash button
+  flashButton(action);
+
+  // Rep tracking
+  if (action === 'block') { save.repPools.blockAction += 1; save.repPools.blockQuality += 1; }
+  if (action === 'dodge') { save.repPools.dodgeAction += 1; }
+  if (action === 'strike') { save.repPools.strikeAction += 1; }
+
+  resolveExchange(action);
+}
+
+function resolveExchange(action) {
+  const attack = combatState.currentAttack;
+  const correct = ATTACK_CORRECT[attack];
+  const card = document.getElementById('telegraph-card');
+  card.className = '';
+
+  const elapsed = Date.now() - combatState.windowStart;
+  const duration = WAVE_CONFIG[combatState.wave].speed;
+  const isEarlyWindow = elapsed < duration * 0.35; // pressed quickly = near-perfect timing
+
+  if (action === correct) {
+    // ── CORRECT RESPONSE ──────────────────────────────────────
+    save.repPools.correctResponsesByAttack[attack] += 1;
+
+    if (action === 'block') {
+      const isPerfectBlock = isEarlyWindow || skillFires('reactiveBlock');
+      if (isPerfectBlock) {
+        save.repPools.perfectBlocks += 1;
+        save.repPools.blockQuality += 3;
+        combatState.enemyHP -= 1;
+        showHitFlash('enemy-hurt');
+        spawnFloatText(-1, false);
+
+        // Counter Strike: perfect block auto-fires a bonus strike
+        if (skillFires('counterStrike')) {
+          setTimeout(() => {
+            if (!combatState.active) return;
+            combatState.enemyHP -= 1;
+            save.repPools.strikeAction += 1;
+            save.repPools.strikeQuality += 1;
+            spawnFloatText('COUNTER', false);
+            renderPips();
+          }, 300);
+        }
+      } else {
+        // Normal block — no damage, just survive
+        save.repPools.blockQuality += 1;
+      }
+    }
+
+    if (action === 'dodge') {
+      save.repPools.dodgeThroughs += 1;
+      save.repPools.dodgeQuality += 2;
+      // Dodge evades — no damage dealt, no damage taken
+    }
+
+    if (action === 'strike') {
+      save.repPools.strikeAction += 1;
+      save.repPools.strikeQuality += 2;
+      combatState.enemyHP -= 1;
+      showHitFlash('enemy-hurt');
+      spawnFloatText(-1, false);
+
+      // Weight Behind It: stagger = bonus strike
+      if (skillFires('weightBehindIt')) {
+        setTimeout(() => {
+          if (!combatState.active) return;
+          combatState.enemyHP -= 1;
+          spawnFloatText('STAGGER', false);
+          renderPips();
+        }, 300);
+      }
+    }
+
+  } else if (action === null) {
+    // ── TIMEOUT — too slow ────────────────────────────────────
+    combatState.playerHP -= 1;
+    showHitFlash('player-hurt');
+    shakeArena();
+    spawnFloatText(-1, true);
+
+  } else {
+    // ── WRONG BUTTON ─────────────────────────────────────────
+    // Wrong inputs always hurt the player.
+    // Strike against overhead/thrust = trades: player takes damage but so does enemy
+    if (action === 'strike') {
+      save.repPools.strikeAction += 1;
+      // Trade — both take damage
+      combatState.playerHP -= 1;
+      combatState.enemyHP -= 1;
+      showHitFlash('player-hurt');
+      spawnFloatText(-1, true);
+      spawnFloatText(-1, false);
+    } else {
+      // Block against thrust/strike, dodge against overhead — just gets hit
+      combatState.playerHP -= 1;
+      showHitFlash('player-hurt');
+      shakeArena();
+      spawnFloatText(-1, true);
+    }
+  }
+
+  saveSave(save);
+  renderPips();
+
+  setTimeout(() => {
+    checkWaveState();
+  }, 600);
+}
+
+function checkWaveState() {
+  if (!combatState.active) return;
+
+  if (combatState.playerHP <= 0) {
+    combatState.active = false;
+    triggerDeath();
+    return;
+  }
+
+  if (combatState.enemyHP <= 0) {
+    combatState.wave += 1;
+    if (combatState.wave >= WAVE_CONFIG.length) {
+      combatState.active = false;
+      triggerVictory();
+      return;
+    }
+    // Next wave
+    combatState.enemyHP = WAVE_CONFIG[combatState.wave].hp;
+    renderWave();
+    renderPips();
+    setTimeout(() => beginExchange(), 1000);
+    return;
+  }
+
+  setTimeout(() => beginExchange(), 400);
+}
+
+function triggerDeath() {
+  window.removeEventListener('keydown', combatKeyHandler);
+  const elapsed = Math.floor((Date.now() - combatState.runStartTime) / 1000);
+  const attack = combatState.currentAttack;
+
+  // Replay overlay
+  const overlay = document.getElementById('replay-overlay');
+  const attackNames = { overhead: 'The Overhead Slam', thrust: 'The Thrust', sweep: 'The Sweep' };
+  document.getElementById('replay-kill-text').textContent = attackNames[attack] || attack;
+  overlay.classList.add('show');
+
+  // Update save
+  save.totalRuns += 1;
+  save.totalDeaths += 1;
+  if (elapsed > save.bestTime) save.bestTime = elapsed;
+  if (attack) save.repPools.deathsByAttack[attack] += 1;
+  save.newUnlocksThisRun = [];
+
+  const skillEvents = updateSkillStates();
+  save.newUnlocksThisRun = skillEvents.unlocked;
+
+  saveSave(save);
+
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    showDeathScreen(elapsed, attack, skillEvents);
+  }, 2200);
+}
+
+function showDeathScreen(elapsed, attack, skillEvents) {
+  const attackNames = { overhead: 'The Overhead Slam', thrust: 'The Thrust', sweep: 'The Sweep' };
+  document.getElementById('death-attempt').textContent =
+    `Day 1  ·  Attempt ${save.totalRuns}`;
+  document.getElementById('death-cause').textContent =
+    `Killed by: ${attackNames[attack] || 'Unknown'}`;
+  document.getElementById('death-time').textContent =
+    elapsed > combatState.lastRunTime
+      ? `You lasted ${elapsed}s. Last run: ${combatState.lastRunTime}s.`
+      : combatState.lastRunTime > 0
+        ? `You lasted ${elapsed}s. Last run: ${combatState.lastRunTime}s.`
+        : `You lasted ${elapsed}s.`;
+
+  const memEl = document.getElementById('death-memory');
+  if (skillEvents.unlocked.length > 0) {
+    memEl.textContent = 'Your body remembered something.';
+    memEl.className = 'death-memory unlocked';
+  } else if (skillEvents.ingraining.length > 0) {
+    memEl.textContent = "You're getting closer.";
+    memEl.className = 'death-memory ingraining';
+  } else {
+    memEl.textContent = '';
+    memEl.className = 'death-memory';
+  }
+
+  document.getElementById('btn-wakeup').onclick = () => initTitle();
+  document.getElementById('skills-panel').style.display = 'none';
+  initSkillsButton();
+  showScreen('death-screen');
+}
+
+function triggerVictory() {
+  window.removeEventListener('keydown', combatKeyHandler);
+  const elapsed = Math.floor((Date.now() - combatState.runStartTime) / 1000);
+  save.totalRuns += 1;
+  if (elapsed > save.bestTime) save.bestTime = elapsed;
+  updateSkillStates();
+  saveSave(save);
+
+  document.getElementById('victory-stats').innerHTML =
+    `${save.totalRuns} runs &nbsp;·&nbsp; ${save.totalDeaths} deaths<br>Survived in ${elapsed}s`;
+  document.getElementById('btn-victory-wake').onclick = () => initTitle();
+  showScreen('victory-screen');
+}
+
+// ============================================================
+// COMBAT VISUAL HELPERS
+// ============================================================
+function showHitFlash(type) {
+  const el = document.getElementById('hit-flash');
+  el.className = `hit-flash ${type} show`;
+  setTimeout(() => el.className = 'hit-flash', 300);
+}
+
+function shakeArena() {
+  const arena = document.getElementById('combat-arena');
+  arena.classList.add('shaking');
+  setTimeout(() => arena.classList.remove('shaking'), 300);
+}
+
+function spawnFloatText(amount, isPlayer) {
+  const arena = document.getElementById('combat-arena');
+  const el = document.createElement('div');
+  const isString = typeof amount === 'string';
+  el.className = `float-text ${isString ? 'counter' : amount < 0 ? 'damage' : 'heal'}`;
+  el.textContent = isString ? amount : (amount < 0 ? amount : `+${amount}`);
+  el.style.left = isPlayer ? '60px' : (arena.offsetWidth - 140) + 'px';
+  el.style.top = '50px';
+  arena.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function flashButton(action) {
+  const map = { block: 'btn-block', strike: 'btn-strike', dodge: 'btn-dodge' };
+  const el = document.getElementById(map[action]);
+  if (!el) return;
+  el.classList.add('active');
+  setTimeout(() => el.classList.remove('active'), 300);
+}
+
+function clearButton() {
+  ['btn-block', 'btn-strike', 'btn-dodge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.className = 'combat-btn';
+  });
+}
+
+// ============================================================
+// SKILLS PANEL
+// ============================================================
+const SKILL_META = [
+  {
+    key: 'reactiveBlock',
+    name: 'Reactive Block',
+    desc: 'Wider perfect block window.',
+    actionLabel: 'Blocks',
+    actionVal: () => save.repPools.blockAction,
+    actionMax: 20,
+    qualityLabel: 'Combat blocks',
+    qualityVal: () => save.repPools.blockQuality,
+    qualityMax: 5,
+  },
+  {
+    key: 'counterStrike',
+    name: 'Counter Strike',
+    desc: 'Perfect block fires a free counter.',
+    requires: 'reactiveBlock',
+    actionLabel: 'Perfect blocks',
+    actionVal: () => save.repPools.perfectBlocks,
+    actionMax: 10,
+    qualityLabel: 'Perfect blocks',
+    qualityVal: () => save.repPools.perfectBlocks,
+    qualityMax: 3,
+  },
+  {
+    key: 'footwork',
+    name: 'Footwork',
+    desc: 'Longer dodge, faster recovery.',
+    actionLabel: 'Dodges',
+    actionVal: () => save.repPools.dodgeAction,
+    actionMax: 20,
+    qualityLabel: 'Combat dodges',
+    qualityVal: () => save.repPools.dodgeQuality,
+    qualityMax: 5,
+  },
+  {
+    key: 'readTheBlow',
+    name: 'Read the Blow',
+    desc: 'Dodge-through extends next telegraph.',
+    requires: 'footwork',
+    actionLabel: 'Dodge-throughs',
+    actionVal: () => save.repPools.dodgeThroughs,
+    actionMax: 15,
+    qualityLabel: 'Dodge-throughs',
+    qualityVal: () => save.repPools.dodgeThroughs,
+    qualityMax: 8,
+  },
+  {
+    key: 'weightBehindIt',
+    name: 'Weight Behind It',
+    desc: 'Strike staggers — bonus hit.',
+    actionLabel: 'Strikes',
+    actionVal: () => save.repPools.strikeAction,
+    actionMax: 25,
+    qualityLabel: 'Strikes landed',
+    qualityVal: () => save.repPools.strikeQuality,
+    qualityMax: 10,
+  },
+  {
+    key: 'knowThineEnemyOverhead',
+    name: 'Know: Overhead',
+    desc: 'Overhead telegraphs earlier.',
+    actionLabel: 'Deaths to overhead',
+    actionVal: () => save.repPools.deathsByAttack.overhead,
+    actionMax: 5,
+    qualityLabel: 'Correct overheads',
+    qualityVal: () => save.repPools.correctResponsesByAttack.overhead,
+    qualityMax: 10,
+  },
+  {
+    key: 'knowThineEnemyThrust',
+    name: 'Know: Thrust',
+    desc: 'Thrust telegraphs earlier.',
+    actionLabel: 'Deaths to thrust',
+    actionVal: () => save.repPools.deathsByAttack.thrust,
+    actionMax: 5,
+    qualityLabel: 'Correct thrusts',
+    qualityVal: () => save.repPools.correctResponsesByAttack.thrust,
+    qualityMax: 10,
+  },
+  {
+    key: 'knowThineEnemySweep',
+    name: 'Know: Sweep',
+    desc: 'Sweep telegraphs earlier.',
+    actionLabel: 'Deaths to sweep',
+    actionVal: () => save.repPools.deathsByAttack.sweep,
+    actionMax: 5,
+    qualityLabel: 'Correct sweeps',
+    qualityVal: () => save.repPools.correctResponsesByAttack.sweep,
+    qualityMax: 10,
+  },
+];
+
+function renderSkillsPanel() {
+  const list = document.getElementById('skills-list');
+  const showProgress = save.difficulty === 'easy';
+  list.innerHTML = '';
+  SKILL_META.forEach(({ key, name, desc, requires, actionLabel, actionVal, actionMax, qualityLabel, qualityVal, qualityMax }) => {
+    const state = save.skills[key] || 'unfamiliar';
+    const stateLabel = { unfamiliar: '···', attempted: 'Noticed', ingraining: 'Learning', unlocked: 'Mastered' }[state];
+    const stateColor = { unfamiliar: '#2e2a24', attempted: 'var(--ash)', ingraining: 'var(--ember)', unlocked: 'var(--gold)' }[state];
+
+    const av = Math.min(actionVal(), actionMax);
+    const qv = Math.min(qualityVal(), qualityMax);
+    const aPct = Math.round((av / actionMax) * 100);
+    const qPct = Math.round((qv / qualityMax) * 100);
+    const locked = requires && !skillUnlocked(requires);
+
+    const progressHTML = showProgress ? `
+      <!-- Action bar -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+        <div style="font-family:'Inconsolata',monospace;font-size:10px;color:var(--ash);width:110px;flex-shrink:0">${actionLabel}</div>
+        <div style="flex:1;height:3px;background:#1e1a14">
+          <div style="height:100%;width:${aPct}%;background:${av >= actionMax ? 'var(--gold)' : 'var(--ember)'}"></div>
+        </div>
+        <div style="font-family:'Inconsolata',monospace;font-size:10px;color:${av >= actionMax ? 'var(--gold)' : 'var(--ash)'};width:52px;text-align:right;flex-shrink:0">
+          ${av >= actionMax ? '✓' : `${Math.floor(actionVal())} / ${actionMax}`}
+        </div>
+      </div>
+      <!-- Quality bar -->
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="font-family:'Inconsolata',monospace;font-size:10px;color:var(--ash);width:110px;flex-shrink:0">${qualityLabel}</div>
+        <div style="flex:1;height:3px;background:#1e1a14">
+          <div style="height:100%;width:${qPct}%;background:${qv >= qualityMax ? 'var(--gold)' : '#4a8'}"></div>
+        </div>
+        <div style="font-family:'Inconsolata',monospace;font-size:10px;color:${qv >= qualityMax ? 'var(--gold)' : 'var(--ash)'};width:52px;text-align:right;flex-shrink:0">
+          ${qv >= qualityMax ? '✓' : `${Math.floor(qualityVal())} / ${qualityMax}`}
+        </div>
+      </div>` : '';
+
+    const row = document.createElement('div');
+    row.className = 'skill-row';
+    row.innerHTML = `
+      <div style="width:100%">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="skill-name" style="${locked ? 'color:var(--ash);opacity:0.5' : ''}">${name}</span>
+            ${locked ? `<span style="font-family:'Inconsolata',monospace;font-size:9px;color:var(--ash);letter-spacing:1px">LOCKED</span>` : ''}
+          </div>
+          <span class="skill-state ${state}" style="border-color:${stateColor};color:${stateColor}">${stateLabel}</span>
+        </div>
+        <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:11px;color:var(--ash);margin-bottom:${showProgress ? '8px' : '0'}">${desc}</div>
+        ${progressHTML}
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function initSkillsButton() {
+  const btn = document.getElementById('btn-skills');
+  const panel = document.getElementById('skills-panel');
+
+  // Hard mode — hide the button entirely
+  if (save.difficulty === 'hard') {
+    btn.style.display = 'none';
+    panel.style.display = 'none';
+    return;
+  }
+
+  btn.style.display = '';
+  let open = false;
+  btn.onclick = () => {
+    open = !open;
+    panel.style.display = open ? 'block' : 'none';
+    btn.style.color = open ? 'var(--parchment)' : 'var(--ash)';
+    btn.style.borderColor = open ? 'var(--ash)' : '#3a3028';
+    if (open) renderSkillsPanel();
+  };
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+initTitle();
+</script>
+</body>
+</html>
